@@ -1,4 +1,5 @@
-import { batch, createMemo, startTransition } from "solid-js"
+import { batch, createEffect, createMemo, startTransition } from "solid-js"
+import { setActiveModelProvider } from "@/context/active-model"
 import { useModels } from "@/context/models"
 import type { ModelKey, ModelSelection } from "@/context/local"
 import { cycleModelVariant, getConfiguredAgentVariant, resolveModelVariant } from "@/context/model-variant"
@@ -43,6 +44,10 @@ export function createPromptModelSelection(input: { agent: () => { model?: Model
     if (!key) return
     return models.find(key)
   }
+  createEffect(() => {
+    const model = current()
+    if (model) setActiveModelProvider(model.provider.id)
+  })
   const recentModels = createMemo(() =>
     models.recent
       .list()

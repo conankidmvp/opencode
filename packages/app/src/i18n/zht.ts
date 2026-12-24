@@ -432,6 +432,9 @@ export const dict = {
 
   "dialog.directory.search.placeholder": "搜尋資料夾",
   "titlebar.codexRemaining": "Codex 剩餘",
+  "titlebar.codexRefresh": "點擊重新整理",
+  "titlebar.kimiRemaining": "Kimi 剩餘",
+  "titlebar.quotaMonth": "月",
   "dialog.directory.create": "新增專案",
   "dialog.directory.createFailed": "無法建立資料夾。請檢查名稱、寫入權限或是否已有同名資料夾。",
   "dialog.directory.empty": "找不到資料夾",

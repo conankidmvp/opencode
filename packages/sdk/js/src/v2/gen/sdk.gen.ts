@@ -147,14 +147,14 @@ import type {
   PromptInput,
   ProviderAuthErrors,
   ProviderAuthResponses,
-  ProviderCodexQuotaErrors,
-  ProviderCodexQuotaResponses,
   ProviderListErrors,
   ProviderListResponses,
   ProviderOauthAuthorizeErrors,
   ProviderOauthAuthorizeResponses,
   ProviderOauthCallbackErrors,
   ProviderOauthCallbackResponses,
+  ProviderQuotaErrors,
+  ProviderQuotaResponses,
   PtyConnectErrors,
   PtyConnectResponses,
   PtyConnectTokenErrors,
@@ -3337,12 +3337,13 @@ export class Oauth extends HeyApiClient {
 
 export class Provider extends HeyApiClient {
   /**
-   * Read Codex quota windows
+   * Read subscription quota windows
    */
-  public codexQuota<ThrowOnError extends boolean = false>(
-    parameters?: {
+  public quota<ThrowOnError extends boolean = false>(
+    parameters: {
       directory?: string
       workspace?: string
+      provider: string
     },
     options?: Options<never, ThrowOnError>,
   ) {
@@ -3353,12 +3354,13 @@ export class Provider extends HeyApiClient {
           args: [
             { in: "query", key: "directory" },
             { in: "query", key: "workspace" },
+            { in: "query", key: "provider" },
           ],
         },
       ],
     )
-    return (options?.client ?? this.client).get<ProviderCodexQuotaResponses, ProviderCodexQuotaErrors, ThrowOnError>({
-      url: "/provider/codex-quota",
+    return (options?.client ?? this.client).get<ProviderQuotaResponses, ProviderQuotaErrors, ThrowOnError>({
+      url: "/provider/quota",
       ...options,
       ...params,
     })

@@ -5,7 +5,11 @@ import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/unstable/httpapi"
 import { Authorization } from "../middleware/authorization"
 import { InstanceContextMiddleware } from "../middleware/instance-context"
-import { WorkspaceRoutingMiddleware, WorkspaceRoutingQuery } from "../middleware/workspace-routing"
+import {
+  WorkspaceRoutingMiddleware,
+  WorkspaceRoutingQuery,
+  WorkspaceRoutingQueryFields,
+} from "../middleware/workspace-routing"
 import { described } from "./metadata"
 import { ProviderV2 } from "@opencode-ai/core/provider"
 
@@ -35,13 +39,13 @@ export const ProviderApi = HttpApi.make("provider")
   .add(
     HttpApiGroup.make("provider")
       .add(
-        HttpApiEndpoint.get("codexQuota", `${root}/codex-quota`, {
-          query: WorkspaceRoutingQuery,
+        HttpApiEndpoint.get("quota", `${root}/quota`, {
+          query: Schema.Struct({ ...WorkspaceRoutingQueryFields, provider: Schema.String }),
           success: Schema.Array(
             Schema.Struct({ seconds: Schema.Number, remaining: Schema.Number, reset: Schema.Number }),
           ),
         }).annotateMerge(
-          OpenApi.annotations({ identifier: "provider.codexQuota", summary: "Read Codex quota windows" }),
+          OpenApi.annotations({ identifier: "provider.quota", summary: "Read subscription quota windows" }),
         ),
         HttpApiEndpoint.get("list", root, {
           query: WorkspaceRoutingQuery,

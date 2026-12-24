@@ -337,6 +337,9 @@ export const dict = {
 
   "dialog.directory.search.placeholder": "Search folders",
   "titlebar.codexRemaining": "Codex remaining",
+  "titlebar.codexRefresh": "Click to refresh",
+  "titlebar.kimiRemaining": "Kimi remaining",
+  "titlebar.quotaMonth": "mo",
   "dialog.directory.create": "New project",
   "dialog.directory.createFailed": "Could not create the folder. Check the name, permissions, and whether it already exists.",
   "dialog.directory.empty": "No folders found",

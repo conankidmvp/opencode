@@ -452,6 +452,9 @@ export const dict = {
 
   "dialog.directory.search.placeholder": "搜索文件夹",
   "titlebar.codexRemaining": "Codex 剩余",
+  "titlebar.codexRefresh": "点击刷新",
+  "titlebar.kimiRemaining": "Kimi 剩余",
+  "titlebar.quotaMonth": "月",
   "dialog.directory.create": "新建项目",
   "dialog.directory.createFailed": "无法创建文件夹。请检查名称、写入权限或是否存在同名文件夹。",
   "dialog.directory.empty": "未找到文件夹",

@@ -4,6 +4,7 @@ import { useParams } from "@solidjs/router"
 import { batch, createEffect, createMemo, startTransition } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useModels } from "@/context/models"
+import { setActiveModelProvider } from "@/context/active-model"
 import { useSettings } from "@/context/settings"
 import { useProviders } from "@/hooks/use-providers"
 import { resolveDefaultModel } from "@/hooks/provider-catalog"
@@ -276,6 +277,10 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     }
 
     const recent = createMemo(() => models.recent.list().map(models.find).filter(Boolean))
+    createEffect(() => {
+      const item = current()
+      if (item) setActiveModelProvider(item.provider.id)
+    })
 
     const model = {
       ready: models.ready,

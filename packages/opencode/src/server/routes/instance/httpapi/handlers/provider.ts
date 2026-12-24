@@ -39,29 +39,62 @@ export const providerHandlers = HttpApiBuilder.group(InstanceHttpApi, "provider"
     const svc = yield* ProviderAuth.Service
     const authStore = yield* Auth.Service
 
+    type Window = { seconds: number; remaining: number; reset: number }
+    const getJson = async (url: string, headers: Record<string, string>) => {
+      const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(8000) }).catch(
+        () => undefined,
+      )
+      if (!response?.ok) return null
+      return response.json().catch(() => null)
+    }
+
     const codexQuota = Effect.fn("ProviderHttpApi.codexQuota")(function* () {
       const auth = yield* authStore.get("openai").pipe(Effect.orElseSucceed(() => undefined))
-      if (auth?.type !== "oauth" || auth.expires <= Date.now()) return []
+      if (auth?.type !== "oauth" || auth.expires <= Date.now()) return [] as Window[]
       return yield* Effect.promise(async () => {
-        const response = await fetch("https://chatgpt.com/backend-api/wham/usage", {
-          headers: {
-            Authorization: "Bearer " + auth.access,
-            ...(auth.accountId && { "ChatGPT-Account-Id": auth.accountId }),
-          },
-          redirect: "error",
-          signal: AbortSignal.timeout(8000),
-        }).catch(() => undefined)
-        if (!response?.ok) return []
-        const data = (await response.json().catch(() => null)) as {
+        const data = (await getJson("https://chatgpt.com/backend-api/wham/usage", {
+          Authorization: "Bearer " + auth.access,
+          ...(auth.accountId && { "ChatGPT-Account-Id": auth.accountId }),
+        })) as {
           rate_limit?: Record<string, { used_percent: number; limit_window_seconds: number; reset_at: number }>
         } | null
         const limit = data?.rate_limit
-        return [limit?.primary_window, limit?.secondary_window].flatMap((w) =>
+        return [limit?.primary_window, limit?.secondary_window].flatMap((w): Window[] =>
           w && Number.isFinite(w.used_percent) && Number.isFinite(w.limit_window_seconds) && Number.isFinite(w.reset_at)
             ? [{ seconds: w.limit_window_seconds, remaining: Math.max(0, 100 - w.used_percent), reset: w.reset_at }]
             : [],
         )
       })
+    })
+
+    // Kimi Code plan: 5-hour window plus monthly limits; the month shows the tighter of total/code.
+    const kimiQuota = Effect.fn("ProviderHttpApi.kimiQuota")(function* (providerID: string, base: string) {
+      const auth = yield* authStore.get(providerID).pipe(Effect.orElseSucceed(() => undefined))
+      if (auth?.type !== "api") return [] as Window[]
+      return yield* Effect.promise(async () => {
+        const data = (await getJson(base + "/coding/v1/usages", { Authorization: "Bearer " + auth.key })) as {
+          usages?: Record<string, { used_ratio?: number; reset_time?: string }>
+        } | null
+        const toWindow = (seconds: number, item?: { used_ratio?: number; reset_time?: string }): Window[] => {
+          const reset = Date.parse(item?.reset_time ?? "") / 1000
+          if (typeof item?.used_ratio !== "number" || !Number.isFinite(item.used_ratio) || !Number.isFinite(reset))
+            return []
+          return [{ seconds, remaining: Math.max(0, Math.round((1 - item.used_ratio) * 100)), reset }]
+        }
+        const usages = data?.usages
+        const month = [
+          ...toWindow(30 * 86400, usages?.limit_month_total),
+          ...toWindow(30 * 86400, usages?.limit_month_code),
+        ].sort((x, y) => x.remaining - y.remaining)[0]
+        return [...toWindow(5 * 3600, usages?.limit_5h), ...(month ? [month] : [])]
+      })
+    })
+
+    const quota = Effect.fn("ProviderHttpApi.quota")(function* (ctx: { query: { provider: string } }) {
+      if (ctx.query.provider === "openai") return yield* codexQuota()
+      if (ctx.query.provider === "kimi-code-plan-cn")
+        return yield* kimiQuota(ctx.query.provider, "https://api.kimi.com")
+      return [] as Window[]
     })
 
     const list = Effect.fn("ProviderHttpApi.list")(function* () {
@@ -133,7 +166,7 @@ export const providerHandlers = HttpApiBuilder.group(InstanceHttpApi, "provider"
     })
 
     return handlers
-      .handle("codexQuota", codexQuota)
+      .handle("quota", quota)
       .handle("list", list)
       .handle("auth", auth)
       .handleRaw("authorize", authorizeRaw)

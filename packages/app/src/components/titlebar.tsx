@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/solid-query"
+import { activeModelProvider } from "@/context/active-model"
 import {
   createEffect,
   createMemo,
@@ -6,6 +7,7 @@ import {
   createSignal,
   Match,
   on,
+  onCleanup,
   onMount,
   Show,
   Switch,
@@ -71,19 +73,43 @@ export function Titlebar(props: { update?: TitlebarUpdate; debugTools?: { visibl
   const settings = useSettings()
   const server = useServer()
   const context = useGlobal()
+  const QUOTA_LABEL: Record<string, "titlebar.codexRemaining" | "titlebar.kimiRemaining"> = {
+    openai: "titlebar.codexRemaining",
+    "kimi-code-plan-cn": "titlebar.kimiRemaining",
+  }
+  const [quotaProvider, setQuotaProvider] = createSignal<string>()
   const quota = useQuery(() => ({
-    queryKey: ["codex-quota", server.key],
-    enabled: platform.platform === "web" && !!server.current,
+    queryKey: ["provider-quota", server.key, quotaProvider()],
+    enabled: platform.platform === "web" && !!server.current && !!QUOTA_LABEL[quotaProvider() ?? ""],
     queryFn: async () => {
       const conn = server.current
-      if (!conn) return []
-      const result = await context.ensureServerCtx(conn).sdk.client.provider.codexQuota()
+      const provider = quotaProvider()
+      if (!conn || !provider) return []
+      const result = await context.ensureServerCtx(conn).sdk.client.provider.quota({ provider })
       return result.data ?? []
     },
     staleTime: 60000,
     refetchInterval: 300000,
     retry: false,
   }))
+  // Refresh right after a reply finishes; coalesce bursts (subagents) into one request.
+  createEffect(() => {
+    const conn = server.current
+    if (platform.platform !== "web" || !conn) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const stop = context.ensureServerCtx(conn).sdk.event.listen((e) => {
+      const event = e.details as { type: string; properties?: { status?: { type?: string } } }
+      const idle =
+        event.type === "session.idle" || (event.type === "session.status" && event.properties?.status?.type === "idle")
+      if (!idle) return
+      clearTimeout(timer)
+      timer = setTimeout(() => void quota.refetch(), 1500)
+    })
+    onCleanup(() => {
+      clearTimeout(timer)
+      stop()
+    })
+  })
   const major = useMajorUpdate()
   const navigate = useNavigate()
   const location = useLocation()
@@ -287,6 +313,20 @@ export function Titlebar(props: { update?: TitlebarUpdate; debugTools?: { visibl
               tabsStoreActions.removeSessions(detail)
             })
 
+            createEffect(() => {
+              const route = layout.route()
+              const activeSession = session()
+              const activeTab = currentTab()
+              const tab =
+                route.type === "session" && activeSession
+                  ? { type: "session" as const, server: route.server ?? server.key, sessionId: activeSession.id }
+                  : activeTab?.type === "draft"
+                    ? activeTab
+                    : undefined
+              const explicit = tab ? tabs.stateValue<PromptSession>(tab, "prompt")?.model.current() : undefined
+              setQuotaProvider(explicit?.providerID ?? activeModelProvider())
+            })
+
             const openNewTab = () => {
               const route = layout.route()
               const activeSession = session()
@@ -457,23 +497,32 @@ export function Titlebar(props: { update?: TitlebarUpdate; debugTools?: { visibl
                 </TooltipV2>
                 <div class="flex-1" />
                 <Show when={quota.data?.length}>
-                  <span
-                    class="shrink-0 text-12-regular text-text-weak px-2"
-                    title={quota.data?.map((w) => new Date(Number(w.reset) * 1000).toLocaleString()).join(" · ")}
+                  <button
+                    type="button"
+                    class="shrink-0 text-12-regular text-text-weak px-2 rounded hover:text-text-base disabled:opacity-60"
+                    classList={{ "animate-pulse": quota.isFetching }}
+                    disabled={quota.isFetching}
+                    onClick={() => void quota.refetch()}
+                    title={[
+                      ...(quota.data ?? []).map((w) => new Date(Number(w.reset) * 1000).toLocaleString()),
+                      language.t("titlebar.codexRefresh"),
+                    ].join(" · ")}
                   >
-                    {language.t("titlebar.codexRemaining")}{" "}
+                    {language.t(QUOTA_LABEL[quotaProvider() ?? ""] ?? "titlebar.codexRemaining")}{" "}
                     {quota.data
                       ?.map(
                         (w) =>
-                          (Number(w.seconds) >= 86400
-                            ? Number(w.seconds) / 86400 + "d"
-                            : Number(w.seconds) / 3600 + "h") +
+                          (Number(w.seconds) >= 28 * 86400
+                            ? language.t("titlebar.quotaMonth")
+                            : Number(w.seconds) >= 86400
+                              ? Number(w.seconds) / 86400 + "d"
+                              : Number(w.seconds) / 3600 + "h") +
                           " " +
                           w.remaining +
                           "%",
                       )
                       .join(" · ")}
-                  </span>
+                  </button>
                 </Show>
                 <TitlebarV2Right state={v2RightState()} />
               </div>

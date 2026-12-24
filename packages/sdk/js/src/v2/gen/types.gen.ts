@@ -9348,26 +9348,27 @@ export type PermissionReplyResponses = {
 
 export type PermissionReplyResponse = PermissionReplyResponses[keyof PermissionReplyResponses]
 
-export type ProviderCodexQuotaData = {
+export type ProviderQuotaData = {
   body?: never
   path?: never
-  query?: {
+  query: {
     directory?: string
     workspace?: string
+    provider: string
   }
-  url: "/provider/codex-quota"
+  url: "/provider/quota"
 }
 
-export type ProviderCodexQuotaErrors = {
+export type ProviderQuotaErrors = {
   /**
    * Bad request
    */
   400: BadRequestError
 }
 
-export type ProviderCodexQuotaError = ProviderCodexQuotaErrors[keyof ProviderCodexQuotaErrors]
+export type ProviderQuotaError = ProviderQuotaErrors[keyof ProviderQuotaErrors]
 
-export type ProviderCodexQuotaResponses = {
+export type ProviderQuotaResponses = {
   /**
    * Success
    */
@@ -9378,7 +9379,7 @@ export type ProviderCodexQuotaResponses = {
   }>
 }
 
-export type ProviderCodexQuotaResponse = ProviderCodexQuotaResponses[keyof ProviderCodexQuotaResponses]
+export type ProviderQuotaResponse = ProviderQuotaResponses[keyof ProviderQuotaResponses]
 
 export type ProviderListData = {
   body?: never
