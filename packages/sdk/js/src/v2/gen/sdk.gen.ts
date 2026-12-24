@@ -147,6 +147,8 @@ import type {
   PromptInput,
   ProviderAuthErrors,
   ProviderAuthResponses,
+  ProviderCodexQuotaErrors,
+  ProviderCodexQuotaResponses,
   ProviderListErrors,
   ProviderListResponses,
   ProviderOauthAuthorizeErrors,
@@ -3334,6 +3336,34 @@ export class Oauth extends HeyApiClient {
 }
 
 export class Provider extends HeyApiClient {
+  /**
+   * Read Codex quota windows
+   */
+  public codexQuota<ThrowOnError extends boolean = false>(
+    parameters?: {
+      directory?: string
+      workspace?: string
+    },
+    options?: Options<never, ThrowOnError>,
+  ) {
+    const params = buildClientParams(
+      [parameters],
+      [
+        {
+          args: [
+            { in: "query", key: "directory" },
+            { in: "query", key: "workspace" },
+          ],
+        },
+      ],
+    )
+    return (options?.client ?? this.client).get<ProviderCodexQuotaResponses, ProviderCodexQuotaErrors, ThrowOnError>({
+      url: "/provider/codex-quota",
+      ...options,
+      ...params,
+    })
+  }
+
   /**
    * List providers
    *

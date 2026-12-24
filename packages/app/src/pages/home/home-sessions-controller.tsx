@@ -86,6 +86,21 @@ export function createHomeSessionsController(home: HomeController) {
       Date.now(),
     ),
   )
+  // Open projects are browser-local. Restore only direct children of this server's project root.
+  createEffect(() => {
+    const ctx = home.server.focusedContext()
+    const base = ctx?.sync.data.path.directory
+    if (!ctx || !base) return
+    const root = pathKey(base) + "/"
+    const closed = new Set(ctx.projects.recentlyClosed().map((item) => pathKey(item.worktree)))
+    const opened = new Set(ctx.projects.list().map((item) => pathKey(item.worktree)))
+    for (const session of indexedSessions()) {
+      const key = pathKey(session.directory)
+      if (!key.startsWith(root) || key.slice(root.length).includes("/") || closed.has(key) || opened.has(key)) continue
+      ctx.projects.open(session.directory)
+      opened.add(key)
+    }
+  })
   const allRecords = createMemo(() =>
     buildHomeSessionRecords({
       sessions: indexedSessions,

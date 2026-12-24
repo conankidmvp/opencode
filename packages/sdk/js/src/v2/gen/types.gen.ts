@@ -9348,6 +9348,38 @@ export type PermissionReplyResponses = {
 
 export type PermissionReplyResponse = PermissionReplyResponses[keyof PermissionReplyResponses]
 
+export type ProviderCodexQuotaData = {
+  body?: never
+  path?: never
+  query?: {
+    directory?: string
+    workspace?: string
+  }
+  url: "/provider/codex-quota"
+}
+
+export type ProviderCodexQuotaErrors = {
+  /**
+   * Bad request
+   */
+  400: BadRequestError
+}
+
+export type ProviderCodexQuotaError = ProviderCodexQuotaErrors[keyof ProviderCodexQuotaErrors]
+
+export type ProviderCodexQuotaResponses = {
+  /**
+   * Success
+   */
+  200: Array<{
+    seconds: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+    remaining: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+    reset: number | "NaN" | "Infinity" | "-Infinity" | "Infinity" | "-Infinity" | "NaN"
+  }>
+}
+
+export type ProviderCodexQuotaResponse = ProviderCodexQuotaResponses[keyof ProviderCodexQuotaResponses]
+
 export type ProviderListData = {
   body?: never
   path?: never

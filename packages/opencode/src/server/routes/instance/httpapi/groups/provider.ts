@@ -35,6 +35,14 @@ export const ProviderApi = HttpApi.make("provider")
   .add(
     HttpApiGroup.make("provider")
       .add(
+        HttpApiEndpoint.get("codexQuota", `${root}/codex-quota`, {
+          query: WorkspaceRoutingQuery,
+          success: Schema.Array(
+            Schema.Struct({ seconds: Schema.Number, remaining: Schema.Number, reset: Schema.Number }),
+          ),
+        }).annotateMerge(
+          OpenApi.annotations({ identifier: "provider.codexQuota", summary: "Read Codex quota windows" }),
+        ),
         HttpApiEndpoint.get("list", root, {
           query: WorkspaceRoutingQuery,
           success: described(Provider.ListResult, "List of providers"),

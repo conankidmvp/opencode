@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/solid-query"
 import {
   createEffect,
   createMemo,
@@ -69,6 +70,20 @@ export function Titlebar(props: { update?: TitlebarUpdate; debugTools?: { visibl
   const language = useLanguage()
   const settings = useSettings()
   const server = useServer()
+  const context = useGlobal()
+  const quota = useQuery(() => ({
+    queryKey: ["codex-quota", server.key],
+    enabled: platform.platform === "web" && !!server.current,
+    queryFn: async () => {
+      const conn = server.current
+      if (!conn) return []
+      const result = await context.ensureServerCtx(conn).sdk.client.provider.codexQuota()
+      return result.data ?? []
+    },
+    staleTime: 60000,
+    refetchInterval: 300000,
+    retry: false,
+  }))
   const major = useMajorUpdate()
   const navigate = useNavigate()
   const location = useLocation()
@@ -441,6 +456,25 @@ export function Titlebar(props: { update?: TitlebarUpdate; debugTools?: { visibl
                   />
                 </TooltipV2>
                 <div class="flex-1" />
+                <Show when={quota.data?.length}>
+                  <span
+                    class="shrink-0 text-12-regular text-text-weak px-2"
+                    title={quota.data?.map((w) => new Date(Number(w.reset) * 1000).toLocaleString()).join(" · ")}
+                  >
+                    {language.t("titlebar.codexRemaining")}{" "}
+                    {quota.data
+                      ?.map(
+                        (w) =>
+                          (Number(w.seconds) >= 86400
+                            ? Number(w.seconds) / 86400 + "d"
+                            : Number(w.seconds) / 3600 + "h") +
+                          " " +
+                          w.remaining +
+                          "%",
+                      )
+                      .join(" · ")}
+                  </span>
+                </Show>
                 <TitlebarV2Right state={v2RightState()} />
               </div>
             )

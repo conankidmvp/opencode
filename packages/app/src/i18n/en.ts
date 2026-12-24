@@ -336,6 +336,7 @@ export const dict = {
   "dialog.fork.empty": "No messages to fork from",
 
   "dialog.directory.search.placeholder": "Search folders",
+  "titlebar.codexRemaining": "Codex remaining",
   "dialog.directory.create": "New project",
   "dialog.directory.createFailed": "Could not create the folder. Check the name, permissions, and whether it already exists.",
   "dialog.directory.empty": "No folders found",

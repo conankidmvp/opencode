@@ -39,6 +39,31 @@ export const providerHandlers = HttpApiBuilder.group(InstanceHttpApi, "provider"
     const svc = yield* ProviderAuth.Service
     const authStore = yield* Auth.Service
 
+    const codexQuota = Effect.fn("ProviderHttpApi.codexQuota")(function* () {
+      const auth = yield* authStore.get("openai").pipe(Effect.orElseSucceed(() => undefined))
+      if (auth?.type !== "oauth" || auth.expires <= Date.now()) return []
+      return yield* Effect.promise(async () => {
+        const response = await fetch("https://chatgpt.com/backend-api/wham/usage", {
+          headers: {
+            Authorization: "Bearer " + auth.access,
+            ...(auth.accountId && { "ChatGPT-Account-Id": auth.accountId }),
+          },
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        }).catch(() => undefined)
+        if (!response?.ok) return []
+        const data = (await response.json().catch(() => null)) as {
+          rate_limit?: Record<string, { used_percent: number; limit_window_seconds: number; reset_at: number }>
+        } | null
+        const limit = data?.rate_limit
+        return [limit?.primary_window, limit?.secondary_window].flatMap((w) =>
+          w && Number.isFinite(w.used_percent) && Number.isFinite(w.limit_window_seconds) && Number.isFinite(w.reset_at)
+            ? [{ seconds: w.limit_window_seconds, remaining: Math.max(0, 100 - w.used_percent), reset: w.reset_at }]
+            : [],
+        )
+      })
+    })
+
     const list = Effect.fn("ProviderHttpApi.list")(function* () {
       const config = yield* cfg.get()
       const all = yield* ModelsDev.Service.use((s) => s.get())
@@ -108,6 +133,7 @@ export const providerHandlers = HttpApiBuilder.group(InstanceHttpApi, "provider"
     })
 
     return handlers
+      .handle("codexQuota", codexQuota)
       .handle("list", list)
       .handle("auth", auth)
       .handleRaw("authorize", authorizeRaw)
